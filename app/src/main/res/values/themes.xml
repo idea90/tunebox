@@ -1,0 +1,4 @@
+<resources>
+    <style name="Theme.TermuxManager" parent="android:Theme.Material.NoActionBar" />
+    <color name="launcher_background">#4A0E78</color>
+</resources>
