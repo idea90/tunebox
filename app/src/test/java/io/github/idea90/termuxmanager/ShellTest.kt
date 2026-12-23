@@ -75,6 +75,26 @@ class ShellTest {
     }
 
     @Test
+    fun idleTimerTurnsOnAndOff() {
+        val home = File(tmuxDir, "home").apply { mkdirs() }
+        val prefix = File(tmuxDir, "usr")
+        // setsid is replaced so the test never starts a real timer, which could close the Termux it runs in.
+        val setUp = "HOME='$home'; PREFIX='$prefix'; setsid() { :; }\n"
+        fun apply(timer: IdleTimer) = IdleTimer.apply(timer).let { bash(setUp + it.first(), *it.drop(1).toTypedArray()) }
+        fun read() = Parse.snapshot(bash(setUp + Shell.SNAPSHOT).stdout).idleTimer
+
+        assertEquals(0, read().minutes)
+        assertTrue(apply(IdleTimer(30, keepBusy = false)).ok)
+        assertEquals(IdleTimer(30, keepBusy = false), read())
+        File(home, ".termux-manager/closed").writeText("1798028480\n")
+        assertEquals(1798028480L, read().lastClosed)
+        assertTrue(bash("bash -n '$home/.termux-manager/idle.sh' && sh -n '$prefix/etc/profile.d/termux-manager-idle.sh'").ok)
+        assertTrue(apply(IdleTimer(0)).ok)
+        assertEquals(0, read().minutes)
+        assertFalse(File(prefix, "etc/profile.d/termux-manager-idle.sh").exists())
+    }
+
+    @Test
     fun allowSettingReplacesOldValues() {
         val home = File(tmuxDir, "home")
         File(home, ".termux").mkdirs()

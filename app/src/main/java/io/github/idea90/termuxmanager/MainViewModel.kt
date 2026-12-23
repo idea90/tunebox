@@ -157,6 +157,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         check(termux.run(Shell.TMUX_SEND, session.id, text))
     }
 
+    fun setIdleTimer(timer: IdleTimer) = action {
+        val command = IdleTimer.apply(timer)
+        check(termux.run(command.first(), *command.drop(1).toTypedArray()))
+    }
+
     fun installTmux() = openTab(Shell.TMUX_INSTALL)
 
     fun closeTab(tab: TermuxTab) = action { check(termux.run(Shell.HANG_UP, tab.shell.pid.toString())) }

@@ -13,8 +13,7 @@ object Shell {
     const val FIELD = "<|>"
 
     /** tmux sessions plus every process Termux owns, in one go. */
-    val SNAPSHOT = $$$"""
-        echo "@self $$"
+    val SNAPSHOT = "echo \"@self $$\"\n" + IdleTimer.READ + "\n" + $$$"""
         if command -v tmux >/dev/null; then
           echo "@tmux"
           tmux -u list-sessions -F '#{session_id}<|>#{session_windows}<|>#{session_attached}<|>#{session_created}<|>#{pane_current_command}<|>#{session_name}' 2>/dev/null

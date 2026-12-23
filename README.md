@@ -7,6 +7,7 @@ Written in Kotlin with Jetpack Compose and Material 3 Expressive.
 - **Packages**: search, install, remove and upgrade. Changes run in a Termux tab, so you see them and confirm there.
 - **Scripts**: save commands and run them with one tap, in a tab, in tmux, or quietly with the output shown in the app.
 - **Monitor**: CPU used by Termux, phone memory, storage, and all Termux processes, with stop and force stop.
+- **Session timer**: closes Termux after 15 minutes to 2 hours without activity, to save battery. It can wait for running work. Off by default.
 - **Themes**: your wallpaper colours, or the four palettes from Tunebox.
 
 ## Install
@@ -23,6 +24,7 @@ Step 4 sets `allow-external-apps = true`. From then on, any app you grant "Run c
 ## Limits
 
 - Tabs opened by hand in Termux can be listed and ended, not renamed or brought to the front. Termux has no way for other apps to do that. tmux sessions have full control.
+- The session timer starts with bash and zsh tabs. It closes tabs and tmux sessions; background services such as `sshd` may keep running.
 - Android hides the phone's total CPU load from apps, so the monitor shows what Termux uses.
 
 ## Build

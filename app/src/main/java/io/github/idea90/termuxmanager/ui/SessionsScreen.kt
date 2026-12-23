@@ -16,6 +16,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.idea90.termuxmanager.IdleTimer
 import io.github.idea90.termuxmanager.MainViewModel
 import io.github.idea90.termuxmanager.R
 import io.github.idea90.termuxmanager.TermuxTab
@@ -45,6 +47,7 @@ fun SessionsScreen(model: MainViewModel, padding: PaddingValues) {
     val snapshot = model.snapshot ?: return
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var closing by remember { mutableStateOf<TermuxTab?>(null) }
+    var settingTimer by rememberSaveable { mutableStateOf(false) }
 
     RefreshableList(padding, onRefresh = { model.refresh() }) {
         val sessions = snapshot.sessions
@@ -125,7 +128,28 @@ fun SessionsScreen(model: MainViewModel, padding: PaddingValues) {
                 modifier = Modifier.animateItem(),
             ) { Text(tab.running.name) }
         }
+
+        item { SectionTitle("Save battery") }
+        item {
+            val timer = snapshot.idleTimer
+            SegmentedListItem(
+                onClick = { settingTimer = true },
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                colors = rowColors(),
+                leadingContent = { Badge(R.drawable.ic_timer) },
+                supportingContent = {
+                    Text(
+                        if (timer.minutes == 0) {
+                            "Off. Closes Termux when you stop using it."
+                        } else {
+                            "Closes Termux after ${duration(timer.minutes)} without activity"
+                        },
+                    )
+                },
+            ) { Text("Session timer") }
+        }
     }
+    if (settingTimer) IdleTimerSheet(model, snapshot.idleTimer) { settingTimer = false }
 
     // Looked up each time so the sheet follows renames, and closes when the session is gone.
     snapshot.sessions?.find { it.id == openId }?.let { SessionSheet(model, it) { openId = null } }
@@ -233,6 +257,60 @@ private fun SessionSheet(model: MainViewModel, session: TmuxSession, onClose: ()
             "End",
             onClose = { ending = false },
         ) { model.endSession(session) }
+    }
+}
+
+private val timerChoices = listOf(0, 15, 30, 60, 120)
+
+private fun duration(minutes: Int) = if (minutes < 60) count(minutes, "minute") else count(minutes / 60, "hour")
+
+@Composable
+private fun IdleTimerSheet(model: MainViewModel, current: IdleTimer, onClose: () -> Unit) {
+    var minutes by rememberSaveable { mutableStateOf(current.minutes) }
+    var keepBusy by rememberSaveable { mutableStateOf(current.keepBusy) }
+
+    Sheet("Session timer", onClose) {
+        Text("Close all tabs and tmux sessions when nothing happened for:")
+        Picker(
+            timerChoices,
+            minutes,
+            { if (it == 0) "Off" else if (it < 60) "${it}m" else "${it / 60}h" },
+        ) { minutes = it }
+        SegmentedListItem(
+            checked = keepBusy,
+            onCheckedChange = { keepBusy = it },
+            enabled = minutes > 0,
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
+            supportingContent = {
+                Text(
+                    if (keepBusy) {
+                        "Commands that print something or use the processor keep Termux open."
+                    } else {
+                        "Only typing counts. Downloads, servers and builds are stopped too."
+                    },
+                )
+            },
+            trailingContent = { Switch(checked = keepBusy, onCheckedChange = null, enabled = minutes > 0) },
+        ) { Text("Wait for running work") }
+        Text(
+            "Closing works like Exit in the Termux notification: unsaved work is lost. A silent command that waits, " +
+                "such as an idle server, counts as doing nothing. The timer checks once a minute.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (current.lastClosed > 0) {
+            Text(
+                "Last closed Termux " +
+                    DateUtils.getRelativeTimeSpanString(
+                        current.lastClosed * 1000, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        MainButton("Save", R.drawable.ic_timer) {
+            model.setIdleTimer(IdleTimer(minutes, keepBusy))
+            onClose()
+        }
     }
 }
 

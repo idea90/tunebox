@@ -34,6 +34,7 @@ data class Snapshot(
     /** Null when tmux is not installed. */
     val sessions: List<TmuxSession>?,
     val processes: List<Process>,
+    val idleTimer: IdleTimer = IdleTimer(),
 ) {
     /** The Termux app itself. Stopping it ends everything, so it is never offered for stopping. */
     val app = processes.find { it.args == Termux.PACKAGE }
@@ -77,6 +78,7 @@ object Parse {
                 // Leave out the commands that took this snapshot.
                 .filter { it.pid != self && it.parent != self }
                 .toList(),
+            idleTimer = beforeStat.lineSequence().find { it.startsWith("@idle ") }?.let(IdleTimer::parse) ?: IdleTimer(),
         )
     }
 

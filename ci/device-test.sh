@@ -129,12 +129,34 @@ if in_termux "command -v tmux" > /dev/null 2>&1; then
   shot 9-session
   adb shell input keyevent KEYCODE_BACK
   sleep 1
+
+  echo "== session timer"
+  tap "Session timer"
+  tap "15m"
+  shot 11-session-timer
+  tap "Save"
+  wait_for "Closes Termux after 15 minutes without activity"
+  # The shortest choice is too long to wait for here.
+  in_termux "echo 1 1 > ~/.termux-manager/idle.conf"
+
   tap "Open work in Termux"
   sleep 4
   shot 10-termux-tab
   front=$(adb shell dumpsys activity activities | grep topResumedActivity)
   echo "$front"
   grep -qF com.termux/ <<< "$front"
+
+  # tmux is open in Termux and redraws its clock every minute, which must not count as activity.
+  for _ in $(seq 50); do
+    if in_termux "cat ~/.termux-manager/closed" 2> /dev/null; then break; fi
+    sleep 5
+  done
+  in_termux "cat ~/.termux-manager/closed" > /dev/null
+  sleep 10
+  shot 12-after-timer
+  if in_termux "ps -eo args=" | grep -E "tmux|bash -l|login"; then echo "Still running after the timer"; exit 1; fi
+  if adb shell dumpsys activity services com.termux | grep "ServiceRecord.*TermuxService"; then exit 1; fi
+  echo "The timer closed Termux"
 else
   echo "::warning::tmux could not be installed on the emulator, so tmux screens were not tested"
   tail -5 screenshots/pkg.log
