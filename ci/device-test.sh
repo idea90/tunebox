@@ -44,6 +44,9 @@ in_termux() { adb shell "run-as com.termux files/usr/bin/bash -c 'export PREFIX=
 
 open_app() { adb shell am start -W -n "$APP/.MainActivity" > /dev/null; }
 
+# A slow emulator can freeze its own launcher; that dialog would cover the app. Crashes are still found in the log below.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
 adb install -r termux.apk
 adb install -r TermuxManager.apk
 adb shell pm grant com.termux android.permission.POST_NOTIFICATIONS || true
