@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Drives Termux Manager against a real Termux on a connected emulator. Screenshots go to screenshots/.
 set -euo pipefail
+trap 'echo "Stopped at line $LINENO"' ERR
 APP=io.github.idea90.termuxmanager
 mkdir -p screenshots
 
 shot() { adb exec-out screencap -p > "screenshots/$1.png"; }
 
 dump() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > /dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml 2> /dev/null || true
 }
 
@@ -24,12 +25,17 @@ wait_for() {
   exit 1
 }
 
+# Reading the screen can fail while something on it moves, so this tries again.
 tap() {
+  local node="" x1 y1 x2 y2
   wait_for "$1"
-  local bounds
-  bounds=$(dump | grep -oE "<node[^>]*(text|content-desc)=\"$1\"[^>]*>" | tail -1 |
-    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-  read -r x1 y1 x2 y2 <<< "$bounds"
+  for _ in $(seq 20); do
+    node=$(dump | sed 's/></>\n</g' | grep -F "=\"$1\"" | tail -1) || true
+    if [ -n "$node" ]; then break; fi
+    sleep 1
+  done
+  if [ -z "$node" ]; then echo "Could not tap: $1"; shot failure; exit 1; fi
+  read -r x1 y1 x2 y2 <<< "$(sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' <<< "$node")"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
   sleep 2
 }
@@ -123,7 +129,9 @@ if in_termux "command -v tmux" > /dev/null 2>&1; then
   tap "Open work in Termux"
   sleep 4
   shot 10-termux-tab
-  adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep com.termux/
+  front=$(adb shell dumpsys activity activities | grep topResumedActivity)
+  echo "$front"
+  grep -qF com.termux/ <<< "$front"
 else
   echo "::warning::tmux could not be installed on the emulator, so tmux screens were not tested"
   tail -5 screenshots/pkg.log
