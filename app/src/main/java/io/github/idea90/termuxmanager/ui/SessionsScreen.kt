@@ -71,6 +71,7 @@ fun SessionsScreen(model: MainViewModel, padding: PaddingValues) {
                 SegmentedListItem(
                     onClick = { openId = session.id },
                     shapes = ListItemDefaults.segmentedShapes(i, sessions.size),
+                    colors = rowColors(),
                     leadingContent = {
                         if (session.attached) {
                             Badge(R.drawable.ic_terminal)
@@ -101,6 +102,7 @@ fun SessionsScreen(model: MainViewModel, padding: PaddingValues) {
         itemsIndexed(tabs, key = { _, it -> it.shell.pid }) { i, tab ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(i, tabs.size),
+                colors = rowColors(),
                 leadingContent = {
                     Badge(
                         R.drawable.ic_terminal,

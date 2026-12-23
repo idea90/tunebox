@@ -78,6 +78,7 @@ fun MonitorScreen(model: MainViewModel, padding: PaddingValues) {
             SegmentedListItem(
                 onClick = { openPid = process.pid },
                 shapes = ListItemDefaults.segmentedShapes(i, processes.size),
+                colors = rowColors(),
                 supportingContent = {
                     Text(shortArgs(process.args), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },

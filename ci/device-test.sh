@@ -80,6 +80,9 @@ tap "Scripts"
 tap "New script"
 tap "Name"
 adb shell input text "Hello"
+# The keyboard moves the sheet, so close it before looking for the next field.
+adb shell input keyevent KEYCODE_BACK
+sleep 2
 tap "Command"
 adb shell input text 'echo\ sum-\$\(\(40+2\)\)'
 adb shell input keyevent KEYCODE_BACK

@@ -48,6 +48,7 @@ fun ScriptsScreen(model: MainViewModel, padding: PaddingValues, onEdit: (SavedSc
             SegmentedListItem(
                 onClick = { onEdit(script) },
                 shapes = ListItemDefaults.segmentedShapes(i, scripts.size),
+                colors = rowColors(),
                 leadingContent = { Badge(R.drawable.ic_code) },
                 supportingContent = {
                     Text(

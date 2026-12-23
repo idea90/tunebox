@@ -82,6 +82,7 @@ fun PackagesScreen(model: MainViewModel, padding: PaddingValues) {
             itemsIndexed(found, key = { _, it -> it.name }) { i, item ->
                 SegmentedListItem(
                     shapes = ListItemDefaults.segmentedShapes(i, found.size),
+                    colors = rowColors(),
                     supportingContent = { Text(item.description, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         if (item.name in installedNames) {
@@ -143,6 +144,7 @@ fun PackagesScreen(model: MainViewModel, padding: PaddingValues) {
         itemsIndexed(shown, key = { _, it -> it.name }) { i, item ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(i, shown.size),
+                colors = rowColors(),
                 supportingContent = {
                     Text(
                         "${item.version} · ${size(item.sizeKb * 1024)}",

@@ -67,9 +67,11 @@ fun App(model: MainViewModel) {
     // Only while the app is on screen: every reading starts a command in Termux.
     LaunchedEffect(screen, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            model.refresh()
             while (true) {
-                model.refresh()
                 delay(if (screen == Screen.Monitor) 3_000 else 10_000)
+                // Termux posts an error notification for every blocked command, so then only check on request.
+                if (model.link != Link.Blocked) model.refresh()
             }
         }
     }
@@ -162,6 +164,7 @@ private fun ThemeSheet(model: MainViewModel, onClose: () -> Unit) {
                     selected = model.theme == choice,
                     onClick = { model.pickTheme(choice) },
                     shapes = ListItemDefaults.segmentedShapes(i, ThemeChoice.entries.size),
+                    colors = rowColors(),
                     supportingContent = if (choice == ThemeChoice.Wallpaper) {
                         { Text("Colours from your phone, light or dark") }
                     } else {
